@@ -1,0 +1,546 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TradeEdge — Journal de Trading</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=JetBrains+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div id="app">
+
+  <!-- SIDEBAR -->
+  <nav class="sidebar" id="sidebar">
+    <div class="sidebar-logo">
+      <span class="logo-icon">◈</span>
+      <span class="logo-text">TradeEdge</span>
+    </div>
+    <ul class="nav-links">
+      <li><a href="#" class="nav-item active" data-page="dashboard"><span class="nav-icon">⬡</span> Dashboard</a></li>
+      <li><a href="#" class="nav-item" data-page="add-trade"><span class="nav-icon">＋</span> Nouveau Trade</a></li>
+      <li><a href="#" class="nav-item" data-page="trades"><span class="nav-icon">≡</span> Historique</a></li>
+      <li><a href="#" class="nav-item" data-page="analytics"><span class="nav-icon">◎</span> Analytiques</a></li>
+      <li><a href="#" class="nav-item" data-page="calendar"><span class="nav-icon">▦</span> Calendrier</a></li>
+      <li><a href="#" class="nav-item" data-page="psychology"><span class="nav-icon">◉</span> Psychologie</a></li>
+      <li><a href="#" class="nav-item" data-page="settings"><span class="nav-icon">◈</span> Paramètres</a></li>
+    </ul>
+    <div class="sidebar-footer">
+      <button class="btn-import" onclick="importCSV()">↑ Import CSV</button>
+      <button class="btn-export" onclick="exportCSV()">↓ Export CSV</button>
+    </div>
+  </nav>
+
+  <!-- MAIN CONTENT -->
+  <main class="main-content" id="main-content">
+
+    <!-- TOP BAR -->
+    <header class="topbar">
+      <div class="topbar-left">
+        <button class="menu-toggle" onclick="toggleSidebar()">☰</button>
+        <h1 class="page-title" id="page-title">Dashboard</h1>
+      </div>
+      <div class="topbar-right">
+        <select id="account-filter" onchange="applyFilters()">
+          <option value="all">Tous les comptes</option>
+        </select>
+        <div class="date-range">
+          <select id="period-filter" onchange="applyFilters()">
+            <option value="all">Toute la période</option>
+            <option value="today">Aujourd'hui</option>
+            <option value="week">Cette semaine</option>
+            <option value="month" selected>Ce mois</option>
+            <option value="year">Cette année</option>
+            <option value="custom">Personnalisé</option>
+          </select>
+        </div>
+        <div class="live-indicator"><span class="pulse"></span> LIVE</div>
+      </div>
+    </header>
+
+    <!-- PAGES -->
+    <div id="page-dashboard" class="page active">
+
+      <!-- KPI CARDS -->
+      <div class="kpi-grid" id="kpi-grid"></div>
+
+      <!-- CHARTS ROW -->
+      <div class="charts-row">
+        <div class="chart-card wide">
+          <div class="chart-header">
+            <h3>Courbe d'équité</h3>
+            <div class="chart-controls">
+              <button class="chart-btn active" onclick="setEquityCurve('cumul')">Cumulé</button>
+              <button class="chart-btn" onclick="setEquityCurve('daily')">Journalier</button>
+            </div>
+          </div>
+          <canvas id="equityChart" height="200"></canvas>
+        </div>
+        <div class="chart-card">
+          <div class="chart-header"><h3>Win/Loss par stratégie</h3></div>
+          <canvas id="strategyChart" height="200"></canvas>
+        </div>
+      </div>
+
+      <div class="charts-row">
+        <div class="chart-card">
+          <div class="chart-header"><h3>Performance par heure</h3></div>
+          <canvas id="hourlyChart" height="180"></canvas>
+        </div>
+        <div class="chart-card">
+          <div class="chart-header"><h3>Distribution des R:R</h3></div>
+          <canvas id="rrChart" height="180"></canvas>
+        </div>
+        <div class="chart-card">
+          <div class="chart-header"><h3>P&L par jour de semaine</h3></div>
+          <canvas id="weekdayChart" height="180"></canvas>
+        </div>
+      </div>
+
+      <!-- RECENT TRADES -->
+      <div class="section-card">
+        <div class="section-header">
+          <h3>Trades récents</h3>
+          <a href="#" class="view-all" data-page="trades" onclick="navigateTo('trades')">Voir tout →</a>
+        </div>
+        <div id="recent-trades-table"></div>
+      </div>
+
+    </div>
+
+    <!-- PAGE: ADD TRADE -->
+    <div id="page-add-trade" class="page">
+      <div class="form-container">
+        <h2 class="form-title">Enregistrer un trade</h2>
+        <form id="trade-form" onsubmit="saveTrade(event)">
+          
+          <div class="form-section">
+            <h4 class="form-section-title">◈ Informations générales</h4>
+            <div class="form-row">
+              <div class="form-group">
+                <label>Instrument *</label>
+                <input type="text" id="f-instrument" placeholder="EUR/USD, BTC/USDT, AAPL..." required>
+              </div>
+              <div class="form-group">
+                <label>Compte</label>
+                <input type="text" id="f-account" placeholder="Compte principal" list="accounts-list">
+                <datalist id="accounts-list"></datalist>
+              </div>
+              <div class="form-group">
+                <label>Type de marché</label>
+                <select id="f-market">
+                  <option value="forex">Forex</option>
+                  <option value="crypto">Crypto</option>
+                  <option value="stocks">Actions</option>
+                  <option value="futures">Futures</option>
+                  <option value="cfd">CFD</option>
+                  <option value="options">Options</option>
+                  <option value="indices">Indices</option>
+                </select>
+              </div>
+            </div>
+            <div class="form-row">
+              <div class="form-group">
+                <label>Direction *</label>
+                <div class="direction-toggle">
+                  <button type="button" class="dir-btn active" id="dir-long" onclick="setDirection('LONG')">▲ LONG</button>
+                  <button type="button" class="dir-btn" id="dir-short" onclick="setDirection('SHORT')">▼ SHORT</button>
+                </div>
+                <input type="hidden" id="f-direction" value="LONG">
+              </div>
+              <div class="form-group">
+                <label>Stratégie *</label>
+                <input type="text" id="f-strategy" placeholder="Breakout, Reversal, Scalp..." list="strategies-list" required>
+                <datalist id="strategies-list"></datalist>
+              </div>
+              <div class="form-group">
+                <label>Setup / Pattern</label>
+                <input type="text" id="f-setup" placeholder="Double top, EMA cross..." list="setups-list">
+                <datalist id="setups-list"></datalist>
+              </div>
+            </div>
+          </div>
+
+          <div class="form-section">
+            <h4 class="form-section-title">◈ Entrée</h4>
+            <div class="form-row">
+              <div class="form-group">
+                <label>Date & heure d'entrée *</label>
+                <input type="datetime-local" id="f-entry-date" required>
+              </div>
+              <div class="form-group">
+                <label>Prix d'entrée *</label>
+                <input type="number" id="f-entry-price" step="any" placeholder="0.00" required>
+              </div>
+              <div class="form-group">
+                <label>Taille de position *</label>
+                <input type="number" id="f-size" step="any" placeholder="1.00" required>
+              </div>
+              <div class="form-group">
+                <label>Unité</label>
+                <select id="f-size-unit">
+                  <option value="lots">Lots</option>
+                  <option value="units">Unités</option>
+                  <option value="shares">Actions</option>
+                  <option value="contracts">Contrats</option>
+                </select>
+              </div>
+            </div>
+            <div class="form-row">
+              <div class="form-group">
+                <label>Stop Loss</label>
+                <input type="number" id="f-sl" step="any" placeholder="0.00" oninput="calcRR()">
+              </div>
+              <div class="form-group">
+                <label>Take Profit</label>
+                <input type="number" id="f-tp" step="any" placeholder="0.00" oninput="calcRR()">
+              </div>
+              <div class="form-group">
+                <label>Risque ($)</label>
+                <input type="number" id="f-risk" step="any" placeholder="0.00" oninput="calcRPercent()">
+              </div>
+              <div class="form-group">
+                <label>Capital total ($)</label>
+                <input type="number" id="f-capital" step="any" placeholder="10000">
+              </div>
+            </div>
+            <div class="rr-preview" id="rr-preview">
+              <span>R:R calculé: <strong id="rr-value">—</strong></span>
+              <span>Risque %: <strong id="risk-percent">—</strong></span>
+            </div>
+          </div>
+
+          <div class="form-section">
+            <h4 class="form-section-title">◈ Sortie</h4>
+            <div class="form-row">
+              <div class="form-group">
+                <label>Date & heure de sortie</label>
+                <input type="datetime-local" id="f-exit-date">
+              </div>
+              <div class="form-group">
+                <label>Prix de sortie</label>
+                <input type="number" id="f-exit-price" step="any" placeholder="0.00" oninput="calcPnL()">
+              </div>
+              <div class="form-group">
+                <label>P&L ($)</label>
+                <input type="number" id="f-pnl" step="any" placeholder="0.00">
+              </div>
+              <div class="form-group">
+                <label>Commissions ($)</label>
+                <input type="number" id="f-fees" step="any" placeholder="0.00" value="0">
+              </div>
+            </div>
+            <div class="form-row">
+              <div class="form-group">
+                <label>Statut</label>
+                <select id="f-status">
+                  <option value="win">✅ Gagnant</option>
+                  <option value="loss">❌ Perdant</option>
+                  <option value="breakeven">➖ Breakeven</option>
+                  <option value="open">🔵 Ouvert</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label>Timeframe</label>
+                <select id="f-timeframe">
+                  <option value="">—</option>
+                  <option value="M1">M1</option>
+                  <option value="M5">M5</option>
+                  <option value="M15">M15</option>
+                  <option value="M30">M30</option>
+                  <option value="H1">H1</option>
+                  <option value="H4">H4</option>
+                  <option value="D1">D1</option>
+                  <option value="W1">W1</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label>Tags</label>
+                <input type="text" id="f-tags" placeholder="FOMO, overtrading, news..." >
+              </div>
+            </div>
+          </div>
+
+          <div class="form-section">
+            <h4 class="form-section-title">◈ Psychologie & Analyse</h4>
+            <div class="form-row">
+              <div class="form-group">
+                <label>État émotionnel</label>
+                <div class="emotion-grid" id="emotion-grid">
+                  <button type="button" class="emotion-btn" data-emotion="focused" onclick="toggleEmotion(this)">🎯 Focalisé</button>
+                  <button type="button" class="emotion-btn" data-emotion="confident" onclick="toggleEmotion(this)">💪 Confiant</button>
+                  <button type="button" class="emotion-btn" data-emotion="fearful" onclick="toggleEmotion(this)">😰 Peur</button>
+                  <button type="button" class="emotion-btn" data-emotion="greedy" onclick="toggleEmotion(this)">🤑 Avidité</button>
+                  <button type="button" class="emotion-btn" data-emotion="fomo" onclick="toggleEmotion(this)">⚡ FOMO</button>
+                  <button type="button" class="emotion-btn" data-emotion="revenge" onclick="toggleEmotion(this)">💢 Revenge</button>
+                  <button type="button" class="emotion-btn" data-emotion="calm" onclick="toggleEmotion(this)">😌 Calme</button>
+                  <button type="button" class="emotion-btn" data-emotion="tired" onclick="toggleEmotion(this)">😴 Fatigué</button>
+                  <button type="button" class="emotion-btn" data-emotion="overconfident" onclick="toggleEmotion(this)">🔥 Sur-confiant</button>
+                </div>
+                <input type="hidden" id="f-emotions" value="">
+              </div>
+            </div>
+            <div class="form-row">
+              <div class="form-group">
+                <label>Discipline (respect du plan)</label>
+                <div class="slider-wrapper">
+                  <input type="range" id="f-discipline" min="1" max="10" value="7" oninput="updateSlider(this, 'discipline-val')">
+                  <span class="slider-val" id="discipline-val">7/10</span>
+                </div>
+              </div>
+              <div class="form-group">
+                <label>Qualité de l'exécution</label>
+                <div class="slider-wrapper">
+                  <input type="range" id="f-execution" min="1" max="10" value="7" oninput="updateSlider(this, 'execution-val')">
+                  <span class="slider-val" id="execution-val">7/10</span>
+                </div>
+              </div>
+            </div>
+            <div class="form-row">
+              <div class="form-group full">
+                <label>Raison d'entrée</label>
+                <textarea id="f-reason-entry" placeholder="Pourquoi avez-vous pris ce trade ? Quel signal / setup vous a convaincu ?" rows="2"></textarea>
+              </div>
+            </div>
+            <div class="form-row">
+              <div class="form-group full">
+                <label>Leçon / Post-mortem</label>
+                <textarea id="f-lesson" placeholder="Qu'est-ce que ce trade vous a appris ? Qu'auriez-vous fait différemment ?" rows="2"></textarea>
+              </div>
+            </div>
+            <div class="form-row">
+              <div class="form-group">
+                <label>Règles respectées ?</label>
+                <div class="rules-check">
+                  <label><input type="checkbox" id="r-plan" checked> Plan de trading suivi</label>
+                  <label><input type="checkbox" id="r-sl" checked> Stop Loss positionné</label>
+                  <label><input type="checkbox" id="r-risk" checked> Risque respecté</label>
+                  <label><input type="checkbox" id="r-entry" checked> Entrée au bon niveau</label>
+                </div>
+              </div>
+              <div class="form-group">
+                <label>Capture d'écran (URL)</label>
+                <input type="url" id="f-screenshot" placeholder="https://...">
+              </div>
+            </div>
+          </div>
+
+          <div class="form-actions">
+            <button type="button" class="btn-secondary" onclick="resetForm()">Annuler</button>
+            <button type="submit" class="btn-primary">💾 Sauvegarder le trade</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- PAGE: TRADES LIST -->
+    <div id="page-trades" class="page">
+      <div class="trades-toolbar">
+        <input type="text" id="search-trades" placeholder="🔍 Rechercher..." oninput="filterTrades()">
+        <select id="filter-status" onchange="filterTrades()">
+          <option value="all">Tous</option>
+          <option value="win">Gagnants</option>
+          <option value="loss">Perdants</option>
+          <option value="breakeven">Breakeven</option>
+          <option value="open">Ouverts</option>
+        </select>
+        <select id="filter-strategy-list" onchange="filterTrades()">
+          <option value="all">Toutes stratégies</option>
+        </select>
+        <select id="filter-market-list" onchange="filterTrades()">
+          <option value="all">Tous marchés</option>
+          <option value="forex">Forex</option>
+          <option value="crypto">Crypto</option>
+          <option value="stocks">Actions</option>
+          <option value="futures">Futures</option>
+          <option value="cfd">CFD</option>
+        </select>
+        <button class="btn-danger-sm" onclick="clearAllTrades()">🗑 Vider</button>
+      </div>
+      <div id="trades-table-container"></div>
+      <div class="pagination" id="pagination"></div>
+    </div>
+
+    <!-- PAGE: ANALYTICS -->
+    <div id="page-analytics" class="page">
+      <div class="analytics-grid">
+        <div class="analytics-card">
+          <h3>Performance par stratégie</h3>
+          <div id="strategy-breakdown"></div>
+        </div>
+        <div class="analytics-card">
+          <h3>Performance par instrument</h3>
+          <div id="instrument-breakdown"></div>
+        </div>
+        <div class="analytics-card wide">
+          <h3>Analyse des séries (Streaks)</h3>
+          <div id="streaks-analysis"></div>
+        </div>
+        <div class="analytics-card">
+          <h3>Top trades gagnants</h3>
+          <div id="top-wins"></div>
+        </div>
+        <div class="analytics-card">
+          <h3>Pires trades perdants</h3>
+          <div id="top-losses"></div>
+        </div>
+        <div class="analytics-card wide">
+          <h3>Rapport de risque</h3>
+          <div id="risk-report"></div>
+        </div>
+        <div class="analytics-card wide">
+          <h3>Matrice de performance horaire</h3>
+          <div id="heatmap-container"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- PAGE: CALENDAR -->
+    <div id="page-calendar" class="page">
+      <div class="calendar-nav">
+        <button onclick="changeMonth(-1)">← Mois précédent</button>
+        <h2 id="calendar-title">Mars 2025</h2>
+        <button onclick="changeMonth(1)">Mois suivant →</button>
+      </div>
+      <div id="calendar-container"></div>
+      <div id="calendar-day-detail" class="day-detail hidden"></div>
+    </div>
+
+    <!-- PAGE: PSYCHOLOGY -->
+    <div id="page-psychology" class="page">
+      <div class="analytics-grid">
+        <div class="analytics-card">
+          <h3>P&L selon l'état émotionnel</h3>
+          <canvas id="emotionPnlChart" height="250"></canvas>
+        </div>
+        <div class="analytics-card">
+          <h3>Discipline vs Performance</h3>
+          <canvas id="disciplineChart" height="250"></canvas>
+        </div>
+        <div class="analytics-card">
+          <h3>Trades hors plan</h3>
+          <div id="off-plan-stats"></div>
+        </div>
+        <div class="analytics-card">
+          <h3>Émotions les plus fréquentes</h3>
+          <canvas id="emotionFreqChart" height="250"></canvas>
+        </div>
+        <div class="analytics-card wide">
+          <h3>Journal psychologique</h3>
+          <div id="psych-journal-list"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- PAGE: SETTINGS -->
+    <div id="page-settings" class="page">
+      <div class="settings-container">
+        <div class="settings-card">
+          <h3>💼 Capital & Risque</h3>
+          <div class="form-group">
+            <label>Capital de départ ($)</label>
+            <input type="number" id="s-capital" placeholder="10000" oninput="saveSettings()">
+          </div>
+          <div class="form-group">
+            <label>Risque max par trade (%)</label>
+            <input type="number" id="s-max-risk" placeholder="2" step="0.1" oninput="saveSettings()">
+          </div>
+          <div class="form-group">
+            <label>Objectif mensuel (%)</label>
+            <input type="number" id="s-monthly-target" placeholder="10" step="0.1" oninput="saveSettings()">
+          </div>
+          <div class="form-group">
+            <label>Max drawdown autorisé (%)</label>
+            <input type="number" id="s-max-dd" placeholder="10" step="0.1" oninput="saveSettings()">
+          </div>
+        </div>
+        <div class="settings-card">
+          <h3>🎯 Stratégies & Setups</h3>
+          <div class="form-group">
+            <label>Ajouter une stratégie</label>
+            <div class="tag-input-row">
+              <input type="text" id="new-strategy" placeholder="Nom de la stratégie">
+              <button onclick="addTag('strategy')">+</button>
+            </div>
+            <div class="tag-list" id="strategy-tags"></div>
+          </div>
+          <div class="form-group">
+            <label>Ajouter un setup</label>
+            <div class="tag-input-row">
+              <input type="text" id="new-setup" placeholder="Nom du setup">
+              <button onclick="addTag('setup')">+</button>
+            </div>
+            <div class="tag-list" id="setup-tags"></div>
+          </div>
+          <div class="form-group">
+            <label>Comptes</label>
+            <div class="tag-input-row">
+              <input type="text" id="new-account" placeholder="Nom du compte">
+              <button onclick="addTag('account')">+</button>
+            </div>
+            <div class="tag-list" id="account-tags"></div>
+          </div>
+        </div>
+        <div class="settings-card">
+          <h3>📋 Règles de trading</h3>
+          <div class="form-group">
+            <label>Mes règles personnelles</label>
+            <textarea id="s-rules" rows="6" placeholder="1. Ne jamais risquer plus de 2%&#10;2. Trader seulement entre 9h et 12h&#10;3. ..." oninput="saveSettings()"></textarea>
+          </div>
+        </div>
+        <div class="settings-card">
+          <h3>🎨 Apparence</h3>
+          <div class="form-group">
+            <label>Thème</label>
+            <div class="theme-toggle">
+              <button class="theme-btn active" onclick="setTheme('dark')">🌙 Sombre</button>
+              <button class="theme-btn" onclick="setTheme('light')">☀️ Clair</button>
+            </div>
+          </div>
+          <div class="form-group">
+            <label>Devise</label>
+            <select id="s-currency" onchange="saveSettings()">
+              <option value="$">Dollar ($)</option>
+              <option value="€">Euro (€)</option>
+              <option value="£">Livre (£)</option>
+              <option value="¥">Yen (¥)</option>
+            </select>
+          </div>
+        </div>
+        <div class="settings-card danger-zone">
+          <h3>⚠️ Zone dangereuse</h3>
+          <p>Ces actions sont irréversibles.</p>
+          <button class="btn-danger" onclick="clearAllTrades()">🗑 Supprimer tous les trades</button>
+          <button class="btn-danger" onclick="resetAllData()">💣 Réinitialiser toutes les données</button>
+        </div>
+      </div>
+    </div>
+
+  </main>
+
+</div>
+
+<!-- MODAL: Trade Detail -->
+<div class="modal-overlay hidden" id="trade-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <h3 id="modal-title">Détail du trade</h3>
+      <button onclick="closeModal()" class="modal-close">✕</button>
+    </div>
+    <div class="modal-body" id="modal-body"></div>
+    <div class="modal-footer">
+      <button class="btn-secondary" onclick="editTrade()">✏️ Modifier</button>
+      <button class="btn-danger-sm" onclick="deleteTrade()">🗑 Supprimer</button>
+      <button class="btn-primary" onclick="closeModal()">Fermer</button>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast-container" id="toast-container"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
